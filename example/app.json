@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Intelligent Eyewear Example",
+    "slug": "expo-intelligent-eyewear-example",
+    "platforms": ["android"],
+    "android": {
+      "package": "expo.modules.intelligenteyewear.example"
+    },
+    "experiments": {
+      "autolinkingModuleResolution": true
+    }
+  }
+}

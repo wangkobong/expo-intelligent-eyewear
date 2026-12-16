@@ -1,0 +1,57 @@
+{
+  "name": "expo-intelligent-eyewear",
+  "version": "0.0.1",
+  "description": "An Expo module for accessing intelligent eyewear hardware in React Native applications.",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "android": "npm --prefix example run android --",
+    "build": "node internal/module_scripts/build.js",
+    "clean": "node internal/module_scripts/clean.js",
+    "lint": "eslint src/",
+    "test": "node internal/module_scripts/test.js",
+    "prepare": "node internal/module_scripts/prepare.js",
+    "open:android": "node internal/module_scripts/open-android.js"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-intelligent-eyewear",
+    "IntelligentEyewear"
+  ],
+  "repository": "https://github.com/wangkobong/expo-intelligent-eyewear.git",
+  "bugs": {
+    "url": "https://github.com/wangkobong/expo-intelligent-eyewear.git/issues"
+  },
+  "author": "sungyeonkim <wangkobong.dev@gmail.com> (https://github.com/wangkobong)",
+  "license": "MIT",
+  "homepage": "https://github.com/wangkobong/expo-intelligent-eyewear.git#readme",
+  "dependencies": {},
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@react-native/jest-preset": "0.88.1",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "babel-preset-expo": "~58.0.22",
+    "eslint": "~9.39.4",
+    "eslint-config-universe": "^16.1.2",
+    "expo": "^58.0.21",
+    "jest": "^30.0.0",
+    "jest-expo": "~58.0.13",
+    "prettier": "^3.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "roots": [
+      "<rootDir>/src"
+    ]
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}
