@@ -12,7 +12,7 @@ internal class ConnectionUpdate(
   val isCurrent: () -> Boolean
 ) : DeviceState by value
 
-internal object AwaitingBattery : DeviceState { override val status = "pending" }
+internal object AwaitingReading : DeviceState { override val status = "pending" }
 
 internal data class BatteryReading(
   val batteryLevel: Int,
@@ -21,15 +21,15 @@ internal data class BatteryReading(
   override val status = "available"
 }
 
-// A disconnect cancels the previous controller before any new connection is observed.
+// A disconnect cancels the previous observation before any new connection is observed.
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun batteryStates(
+internal fun connectedStates(
   connections: Flow<ConnectionUpdate>,
-  readings: () -> Flow<BatteryReading>
+  readings: () -> Flow<DeviceState>
 ): Flow<DeviceState> = connections.flatMapLatest { update ->
   if (update.value == ConnectionState.CONNECTED) {
     flow<DeviceState> {
-      emit(ConnectionUpdate(AwaitingBattery, update.isCurrent))
+      emit(ConnectionUpdate(AwaitingReading, update.isCurrent))
       readings().collect { emit(ConnectionUpdate(it, update.isCurrent)) }
     }
   } else {

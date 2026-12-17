@@ -48,7 +48,7 @@ internal class StateObserver(
   // Internal consumers (e.g. battery) share the same SDK connection listener as JS.
   fun updates(): Flow<ConnectionUpdate> = callbackFlow {
     val forward: (DeviceState) -> Unit = { state ->
-      // Invalidate old battery values before notifying JS, even if Flow delivery is queued.
+      // Invalidate old readings before notifying JS, even if Flow delivery is queued.
       val version = revision
       trySend(ConnectionUpdate(state) { revision == version })
       if (state.status == "unsupported" || state == ConnectionState.OBSERVATION_FAILED) channel.close()
@@ -118,7 +118,7 @@ internal class StateObserver(
             if (snapshot != null && !snapshot.isCurrent()) return@collect
             val state = snapshot?.value ?: update
             terminal = state.status == "unsupported" || state == ConnectionState.OBSERVATION_FAILED
-            if (state === AwaitingBattery) {
+            if (state === AwaitingReading) {
               synchronized(this@StateObserver) {
                 if (collection === owner) {
                   connection = snapshot
@@ -148,6 +148,13 @@ internal class StateObserver(
   private fun publish(owner: Job, state: DeviceState, snapshot: ConnectionUpdate? = null) {
     if (closed || collection !== owner) return
     if (snapshot != null && !snapshot.isCurrent()) return
+    // XR lifecycle destruction may precede the phone's disconnect notification.
+    if (lastState == ConnectionState.DISCONNECTED && state == lastState) {
+      connection = snapshot
+      finishReads(latest)
+      stopIfIdle()
+      return
+    }
     if (lastState == state && currentResult() != null) return
     connection = snapshot
     lastState = state

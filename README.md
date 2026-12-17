@@ -72,6 +72,21 @@ This API requires a native rebuild from source. The npm release `0.0.1` only sup
 
 Battery subscribers share the connection monitor. Disconnecting releases the battery controller. Reconnecting starts a new observation automatically. Remove the subscription when the screen unmounts, as shown in [the example](example/App.tsx).
 
+## Monitor device availability (unreleased)
+
+Rebuild the Android example from source to try this API. Subscribe to `onAvailabilityChanged` before calling `getAvailabilityAsync(): Promise<DeviceAvailability>`. Keep the highest availability revision and remove the subscription on unmount, as shown in [the example](example/App.tsx).
+
+| Status | Meaning |
+| --- | --- |
+| `active` | The XR device lifecycle is active. |
+| `inactive` | The XR device is connected but inactive. |
+| `disconnected` | The device or its XR service disconnected. Monitoring resumes on a new connection. |
+| `unsupported` or `unknown` | No reliable availability reading is available. See the connection reasons above. |
+
+The Android implementation observes the [XR device lifecycle](https://developer.android.com/develop/xr/jetpack-xr-sdk/glasses/check-availability). When wear detection is disabled, the service can fall back to connection status. Do not use `active` as proof that someone is wearing the glasses.
+
+If lifecycle setup fails, the module reports `unknown` with reason `observationFailed`. Call `getAvailabilityAsync()` again to retry without reconnecting. Remove the subscription when finished. The module releases its lifecycle observer once no listeners or pending reads remain.
+
 ## Verification
 
 The example uses Expo SDK 58 and React Native 0.88.1. A Pixel 9 Pro API 35 emulator reported `unsupported`. On a Pixel 9 Pro XR host (Canary 20261007) paired with an Audio Glasses API 36 emulator, the screen updated automatically on disconnect and reconnect. Physical eyewear testing is pending.

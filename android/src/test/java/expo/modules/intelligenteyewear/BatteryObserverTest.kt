@@ -42,7 +42,7 @@ class BatteryObserverTest {
     val phone = StateObserver(this, connections, report) {
       battery.read { result -> replies.add(result) }
     }
-    battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) {}
+    battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) {}
     battery.setListening(true)
     phone.setListening(true)
     runCurrent()
@@ -64,7 +64,7 @@ class BatteryObserverTest {
 
   @Test fun initialConnectionAndBatteryShareFiveSecondDeadline() = runTest {
     val phone = StateObserver(this, connections, report) {}
-    val battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) {}
+    val battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) {}
     battery.read { replies.add(it) }
     advanceTimeBy(4900)
     connections.emit(ConnectionState.CONNECTED)
@@ -81,7 +81,7 @@ class BatteryObserverTest {
 
   @Test fun firstJsListenerReplaysConnectionAlreadyObservedByBatteryOnce() = runTest {
     val phone = StateObserver(this, connections, report) { events.add(it) }
-    val battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) {}
+    val battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) {}
     battery.setListening(true)
     runCurrent()
     connections.emit(ConnectionState.CONNECTED)
@@ -98,7 +98,7 @@ class BatteryObserverTest {
 
   @Test fun independentSubscriptionsShareOneConnectionStream() = runTest {
     val phone = StateObserver(this, connections, report) {}
-    val battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) { events.add(it) }
+    val battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) { events.add(it) }
     phone.setListening(true)
     battery.setListening(true)
     runCurrent()
@@ -122,7 +122,7 @@ class BatteryObserverTest {
 
   @Test fun reconnectWaitsForNewReadingAndRecoversAfterTimeout() = runTest {
     val phone = StateObserver(this, connections, report) {}
-    val battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) { events.add(it) }
+    val battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) { events.add(it) }
     battery.setListening(true)
     runCurrent()
     connections.emit(ConnectionState.CONNECTED)
@@ -149,7 +149,7 @@ class BatteryObserverTest {
 
   @Test fun unsupportedDoesNotBindController() = runTest {
     val phone = StateObserver(this, flowOf(ConnectionState.OS_VERSION), report) {}
-    val battery = StateObserver(this, batteryStates(phone.updates()) { error("Unexpected bind") }, report) {}
+    val battery = StateObserver(this, connectedStates(phone.updates()) { error("Unexpected bind") }, report) {}
     battery.read { replies.add(it) }
     runCurrent()
     assertEquals("osVersion", replies.single()?.get("reason"))
@@ -159,7 +159,7 @@ class BatteryObserverTest {
   @Test fun failedControllerDoesNotBreakConnectionMonitoring() = runTest {
     val phone = StateObserver(this, connections, report) { events.add(it) }
     phone.setListening(true)
-    val battery = StateObserver(this, batteryStates(phone.updates()) { flow { error("Bind failed") } }, report) {}
+    val battery = StateObserver(this, connectedStates(phone.updates()) { flow { error("Bind failed") } }, report) {}
     battery.read { replies.add(it) }
     runCurrent()
     connections.emit(ConnectionState.CONNECTED)
@@ -173,7 +173,7 @@ class BatteryObserverTest {
 
   @Test fun oneShotReadsReleaseBatteryAndConnection() = runTest {
     val phone = StateObserver(this, connections, report) {}
-    val battery = StateObserver(this, batteryStates(phone.updates()) { readings }, report) {}
+    val battery = StateObserver(this, connectedStates(phone.updates()) { readings }, report) {}
     repeat(2) { battery.read { replies.add(it) } }
     runCurrent()
     connections.emit(ConnectionState.CONNECTED)

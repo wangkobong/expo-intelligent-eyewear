@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 
 private const val CONNECTION_EVENT = "onConnectionStateChanged"
 private const val BATTERY_EVENT = "onBatteryStateChanged"
+private const val AVAILABILITY_EVENT = "onAvailabilityChanged"
 
 class IntelligentEyewearModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -32,8 +33,20 @@ class IntelligentEyewearModule : Module() {
     sendEvent(CONNECTION_EVENT, it)
   }
 
-  private val battery = StateObserver(scope, batteryStates(observer.updates(), ::batteryReadings), ::report) {
+  private val battery = StateObserver(scope, connectedStates(observer.updates(), ::batteryReadings), ::report) {
     sendEvent(BATTERY_EVENT, it)
+  }
+
+  private val availability = StateObserver(scope, connectedStates(observer.updates(), ::availabilityReadings), ::report) {
+    sendEvent(AVAILABILITY_EVENT, it)
+  }
+
+  @OptIn(ExperimentalProjectedApi::class)
+  private fun availabilityReadings() = observeAvailability { subscription ->
+    check(Build.VERSION.SDK_INT >= 36)
+    val context = checkNotNull(appContext.reactContext).applicationContext
+    val glasses = ProjectedContext.createProjectedDeviceContext(context)
+    XrDevice.getCurrentDevice(glasses, subscription).getLifecycle()
   }
 
   @OptIn(ExperimentalProjectedApi::class)
@@ -72,7 +85,7 @@ class IntelligentEyewearModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("IntelligentEyewear")
-    Events(CONNECTION_EVENT, BATTERY_EVENT)
+    Events(CONNECTION_EVENT, BATTERY_EVENT, AVAILABILITY_EVENT)
 
     AsyncFunction("getConnectionStateAsync") { promise: Promise ->
       observer.read { result ->
@@ -99,7 +112,20 @@ class IntelligentEyewearModule : Module() {
     OnStopObserving(BATTERY_EVENT) {
       battery.setListening(false)
     }
+    AsyncFunction("getAvailabilityAsync") { promise: Promise ->
+      availability.read { result ->
+        if (result != null) promise.resolve(result)
+        else promise.reject("ERR_MODULE_DESTROYED", "The module was destroyed.", null)
+      }
+    }
+    OnStartObserving(AVAILABILITY_EVENT) {
+      availability.setListening(true)
+    }
+    OnStopObserving(AVAILABILITY_EVENT) {
+      availability.setListening(false)
+    }
     OnDestroy {
+      availability.close()
       battery.close()
       observer.close()
       scope.cancel()

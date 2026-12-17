@@ -11,7 +11,13 @@ export type BatteryState =
   | { status: 'available'; batteryLevel: number; isCharging: boolean; revision: number }
   | Exclude<ConnectionState, { status: 'connected' }>;
 
+/** XR lifecycle availability. An active device may have wear detection disabled. */
+export type DeviceAvailability =
+  | { status: 'active' | 'inactive'; revision: number }
+  | Exclude<ConnectionState, { status: 'connected' }>;
+
 export type IntelligentEyewearModuleEvents = {
+  onAvailabilityChanged: (state: DeviceAvailability) => void;
   onBatteryStateChanged: (state: BatteryState) => void;
   onConnectionStateChanged: (state: ConnectionState) => void;
 };

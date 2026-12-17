@@ -23,3 +23,15 @@ test('battery reads on iOS report unsupported without loading Android code', asy
   expect(listener).not.toHaveBeenCalled();
   subscription.remove();
 });
+
+test('device availability reads on iOS report unsupported without loading Android code', async () => {
+  const listener = jest.fn();
+  const subscription = IntelligentEyewear.addListener('onAvailabilityChanged', listener);
+  await expect(IntelligentEyewear.getAvailabilityAsync()).resolves.toEqual({
+    status: 'unsupported',
+    reason: 'platform',
+    revision: 0,
+  });
+  expect(listener).not.toHaveBeenCalled();
+  subscription.remove();
+});
