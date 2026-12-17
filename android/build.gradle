@@ -16,3 +16,7 @@ android {
     abortOnError false
   }
 }
+
+dependencies {
+  implementation 'androidx.xr.projected:projected:1.0.0-alpha15'
+}
