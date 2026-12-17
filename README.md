@@ -2,11 +2,72 @@
 
 An Android-first Expo module for React Native apps that use Google Intelligent Eyewear.
 
-**Experimental Android API.** The example reads the connection state of Projected eyewear and listens for changes. Testing with paired glasses is pending. The module does not initiate pairing or access the camera or microphone.
+**Experimental · Android only.** Read the connection state of Projected eyewear and subscribe to changes. Pair the glasses separately. The module does not start pairing, identify the wearer, or access the camera or microphone.
+
+## Install
+
+In an Expo project, install the package and rebuild the Android app. Expo Go does not include the native module.
+
+```sh
+npm install expo-intelligent-eyewear
+npx expo run:android
+```
+
+Monitoring requires Android API 36 or later and an available Android XR Projected service. The Android implementation uses Jetpack Projected 1.0.0-alpha15 and XR Runtime 1.1.0-alpha04.
+
+## Monitor a connection
+
+```tsx
+import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+import IntelligentEyewear, { type ConnectionState } from 'expo-intelligent-eyewear';
+
+export function EyewearStatus() {
+  const [state, setState] = useState<ConnectionState | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const update = (next: ConnectionState) => {
+      if (!active) return;
+      setState(prev => !prev || next.revision > prev.revision ? next : prev);
+    };
+    const subscription = IntelligentEyewear.addListener('onConnectionStateChanged', update);
+    IntelligentEyewear.getConnectionStateAsync().then(update, () => {
+      if (active) setFailed(true);
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return <Text>{state?.status ?? (failed ? 'Check failed' : 'Checking…')}</Text>;
+}
+```
+
+- `getConnectionStateAsync(): Promise<ConnectionState>` reads the latest observed result or waits for the first one. Concurrent requests share a single observation. A pending request can reject with `ERR_MODULE_DESTROYED` during teardown.
+- `onConnectionStateChanged` delivers the first result of a new observation and subsequent changes. Additional listeners should also request the current state. Subscribe before reading to avoid missing an update.
+- `revision` orders results within one module instance. Keep the newest result when an event and a read arrive out of order. Do not persist this number across app starts.
+
+| Status | Reason | Meaning |
+| --- | --- | --- |
+| `connected` | — | Android reports a connected Projected device. |
+| `disconnected` | — | Android reports no connected Projected device. |
+| `unsupported` | `osVersion` or `serviceUnavailable` | The OS is below API 36 or the Projected service is unavailable. |
+| `unsupported` | `platform` | On iOS, Metro resolves a fallback for shared imports. It returns revision 0 and emits no events. |
+| `unknown` | `timeout` | No initial update arrived within five seconds. An active subscription continues to wait. |
+| `unknown` | `observationFailed` | Monitoring stopped. Call the getter again to retry. |
+
+The library has no iOS hardware implementation or web support.
+
+## Verification
+
+The example uses Expo SDK 58 and React Native 0.88.1. A Pixel 9 Pro API 35 emulator reported `unsupported`. On a Pixel 9 Pro XR host (Canary 20261007) paired with an Audio Glasses API 36 emulator, the screen updated automatically on disconnect and reconnect. Physical eyewear testing is pending.
 
 ## Run the Android example
 
-Use Node.js 24.24.0 (pinned in [`.nvmrc`](.nvmrc)), npm, JDK 17, and Android Studio with Android SDK Platform 37. Start an Android emulator or connect an Android phone with USB debugging enabled. The current example has run on a Pixel 9 Pro emulator with API 35.
+Use Node.js 24.24.0 (pinned in [`.nvmrc`](.nvmrc)), npm, JDK 17, and Android Studio with Android SDK Platform 37. Start an Android emulator or connect an Android phone with USB debugging enabled.
 
 From the repository root, run the following commands. If you manage Node.js without nvm, select the pinned version and skip the first two lines.
 
@@ -14,29 +75,20 @@ From the repository root, run the following commands. If you manage Node.js with
 nvm install
 nvm use
 npm ci
+npm run build -- --watch false
 npm --prefix example ci
 npm run android
 ```
 
-The root install compiles the TypeScript package into `build/`. The example installs it from `file:..`, so changes can be tested locally. The last command builds and installs the Android app and starts Metro. Expo Go does not include this project's Kotlin module.
+The build command compiles the TypeScript package into `build/`. The example installs it from `file:..`, so changes can be tested locally. The last command builds and installs the Android app and starts Metro. Expo Go does not include this project's Kotlin module.
 
 ### Check the native integration
 
 Open **Intelligent Eyewear Example** and look for **Eyewear connection**. Tap **Check again** to retry. On API 35 and below, expect `unsupported`. Connection monitoring requires API 36 or later and the Android XR Projected service. Follow the [Android XR emulator guide](https://developer.android.com/develop/xr/jetpack-xr-sdk/run/create-avds/glasses) to pair a compatible phone with virtual glasses.
 
-Subscribe to `onConnectionStateChanged` before calling `getConnectionStateAsync()`. Both deliver a `ConnectionState`. Keep the result with the highest `revision` for the current module instance and call `subscription.remove()` when the screen unmounts. See [the example](example/App.tsx) for the complete lifecycle.
-
-| Status | Meaning |
-| --- | --- |
-| `connected`, `disconnected` | The SDK reported the presence or absence of a connected Projected device. |
-| `unsupported` | The OS version or Projected service prevents monitoring. |
-| `unknown` | The first update took longer than five seconds or monitoring failed. A timed-out listener can still receive a later update. |
-
-Android is the only registered platform. iOS and web are currently unsupported.
-
 ## Development
 
-The example uses Expo SDK 58 and React Native 0.88.1. Follow a call from [the example screen](example/App.tsx) through [the TypeScript module](src/IntelligentEyewearModule.ts) to [the Kotlin implementation](android/src/main/java/expo/modules/intelligenteyewear/IntelligentEyewearModule.kt).
+Follow a call from [the example screen](example/App.tsx) through [the TypeScript module](src/IntelligentEyewearModule.ts) to [the Kotlin implementation](android/src/main/java/expo/modules/intelligenteyewear/IntelligentEyewearModule.kt).
 
 Run these commands from the repository root.
 

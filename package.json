@@ -4,13 +4,21 @@
   "description": "An Expo module for accessing intelligent eyewear hardware in React Native applications.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
+  "files": [
+    "build",
+    "src/*.ts",
+    "android/build.gradle",
+    "android/src/main",
+    "expo-module.config.json",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "android": "npm --prefix example run android --",
     "build": "node internal/module_scripts/build.js",
     "clean": "node internal/module_scripts/clean.js",
     "lint": "eslint src/",
     "test": "node internal/module_scripts/test.js",
-    "prepare": "node internal/module_scripts/prepare.js",
+    "prepack": "node internal/module_scripts/prepare.js",
     "open:android": "node internal/module_scripts/open-android.js"
   },
   "keywords": [
@@ -19,13 +27,16 @@
     "expo-intelligent-eyewear",
     "IntelligentEyewear"
   ],
-  "repository": "https://github.com/wangkobong/expo-intelligent-eyewear.git",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wangkobong/expo-intelligent-eyewear.git"
+  },
   "bugs": {
-    "url": "https://github.com/wangkobong/expo-intelligent-eyewear.git/issues"
+    "url": "https://github.com/wangkobong/expo-intelligent-eyewear/issues"
   },
   "author": "sungyeonkim <wangkobong.dev@gmail.com> (https://github.com/wangkobong)",
   "license": "MIT",
-  "homepage": "https://github.com/wangkobong/expo-intelligent-eyewear.git#readme",
+  "homepage": "https://github.com/wangkobong/expo-intelligent-eyewear#readme",
   "dependencies": {},
   "devDependencies": {
     "@babel/core": "^7.26.0",
@@ -46,7 +57,8 @@
   "jest": {
     "preset": "jest-expo",
     "roots": [
-      "<rootDir>/src"
+      "<rootDir>/src",
+      "<rootDir>/tests"
     ]
   },
   "peerDependencies": {

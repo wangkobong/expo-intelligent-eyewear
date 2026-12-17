@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
 const descriptions = {
+  platform: 'Eyewear monitoring is available only on Android.',
   osVersion: 'Connection monitoring requires Android API 36 or later.',
   serviceUnavailable: 'The Android XR Projected service is unavailable on this phone.',
   timeout: 'Still waiting for the first connection update.',

@@ -2,7 +2,7 @@
 export type ConnectionState = { revision: number } & (
   | { status: 'connected' }
   | { status: 'disconnected' }
-  | { status: 'unsupported'; reason: 'osVersion' | 'serviceUnavailable' }
+  | { status: 'unsupported'; reason: 'osVersion' | 'serviceUnavailable' | 'platform' }
   | { status: 'unknown'; reason: 'timeout' | 'observationFailed' }
 );
 
