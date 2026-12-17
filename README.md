@@ -2,9 +2,7 @@
 
 An Android-first Expo module for React Native apps that use Google Intelligent Eyewear.
 
-**Early development.** The Android example demonstrates calls and events between TypeScript and Kotlin. Eyewear connectivity and hardware access are still planned. You can run the example without glasses.
-
-The first hardware milestone is to report whether glasses are connected and notify the app when that changes. The module will handle device access and resource cleanup. Apps will choose their own AI providers and manage conversation state.
+**Experimental Android API.** The example reads the connection state of Projected eyewear and listens for changes. Testing with paired glasses is pending. The module does not initiate pairing or access the camera or microphone.
 
 ## Run the Android example
 
@@ -24,11 +22,17 @@ The root install compiles the TypeScript package into `build/`. The example inst
 
 ### Check the native integration
 
-1. Open **Module API Example**. **Constants** should show the value of π and **Functions** should show `Hello world! 👋`.
-2. Tap **Set value**. The app passes `Hello from JS!` to Kotlin via `setValueAsync()`.
-3. Look for the same text under **Events**. It comes back through the native `onChange` event.
+Open **Intelligent Eyewear Example** and look for **Eyewear connection**. Tap **Check again** to retry. On API 35 and below, expect `unsupported`. Connection monitoring requires API 36 or later and the Android XR Projected service. Follow the [Android XR emulator guide](https://developer.android.com/develop/xr/jetpack-xr-sdk/run/create-avds/glasses) to pair a compatible phone with virtual glasses.
 
-These sample exports are temporary. Android is the only registered platform. iOS and web are currently unsupported.
+Subscribe to `onConnectionStateChanged` before calling `getConnectionStateAsync()`. Both deliver a `ConnectionState`. Keep the result with the highest `revision` for the current module instance and call `subscription.remove()` when the screen unmounts. See [the example](example/App.tsx) for the complete lifecycle.
+
+| Status | Meaning |
+| --- | --- |
+| `connected`, `disconnected` | The SDK reported the presence or absence of a connected Projected device. |
+| `unsupported` | The OS version or Projected service prevents monitoring. |
+| `unknown` | The first update took longer than five seconds or monitoring failed. A timed-out listener can still receive a later update. |
+
+Android is the only registered platform. iOS and web are currently unsupported.
 
 ## Development
 
