@@ -1,5 +1,7 @@
 package expo.modules.intelligenteyewear
 
+import androidx.xr.projected.ProjectedDeviceController.Capability
+import androidx.xr.projected.experimental.ExperimentalProjectedApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
@@ -13,6 +15,12 @@ internal class ConnectionUpdate(
 ) : DeviceState by value
 
 internal object AwaitingReading : DeviceState { override val status = "pending" }
+
+@OptIn(ExperimentalProjectedApi::class)
+internal class CapabilityReading(capabilities: Set<Capability>) : DeviceState {
+  val supportsVisualUi = Capability.CAPABILITY_VISUAL_UI in capabilities
+  override val status = "available"
+}
 
 internal data class BatteryReading(
   val batteryLevel: Int,

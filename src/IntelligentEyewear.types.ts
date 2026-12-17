@@ -16,6 +16,11 @@ export type DeviceAvailability =
   | { status: 'active' | 'inactive'; revision: number }
   | Exclude<ConnectionState, { status: 'connected' }>;
 
+/** Intrinsic device features. Recheck after reconnecting to a different device. */
+export type DeviceCapabilities =
+  | { status: 'available'; supportsVisualUi: boolean; revision: number }
+  | Exclude<ConnectionState, { status: 'connected' }>;
+
 export type IntelligentEyewearModuleEvents = {
   onAvailabilityChanged: (state: DeviceAvailability) => void;
   onBatteryStateChanged: (state: BatteryState) => void;

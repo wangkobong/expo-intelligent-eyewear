@@ -87,6 +87,21 @@ The Android implementation observes the [XR device lifecycle](https://developer.
 
 If lifecycle setup fails, the module reports `unknown` with reason `observationFailed`. Call `getAvailabilityAsync()` again to retry without reconnecting. Remove the subscription when finished. The module releases its lifecycle observer once no listeners or pending reads remain.
 
+## Check device capabilities (unreleased)
+
+Rebuild from source to use `getCapabilitiesAsync(): Promise<DeviceCapabilities>`. Call it after connecting and repeat the check on reconnect. Concurrent calls share one lookup.
+
+```ts
+const result = await IntelligentEyewear.getCapabilitiesAsync();
+if (result.status === 'available') {
+  console.log(result.supportsVisualUi ? 'Visual UI supported' : 'No visual UI');
+}
+```
+
+`supportsVisualUi` reports the device's [visual UI capability](https://developer.android.com/develop/xr/jetpack-xr-sdk/glasses/check-capabilities). It does not indicate whether the display is currently on or whether your app can present content right now. A value of `false` says nothing about audio or camera support.
+
+For `disconnected`, `unsupported`, or `unknown`, the field is absent. Use the connection table above to interpret the reason. Capabilities are a snapshot and have no change event. Compare revisions only between capability results.
+
 ## Verification
 
 The example uses Expo SDK 58 and React Native 0.88.1. A Pixel 9 Pro API 35 emulator reported `unsupported`. On a Pixel 9 Pro XR host (Canary 20261007) paired with an Audio Glasses API 36 emulator, the screen updated automatically on disconnect and reconnect. Physical eyewear testing is pending.

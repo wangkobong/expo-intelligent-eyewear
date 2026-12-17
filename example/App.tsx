@@ -2,9 +2,10 @@ import IntelligentEyewear, {
   type BatteryState,
   type ConnectionState,
   type DeviceAvailability,
+  type DeviceCapabilities,
 } from 'expo-intelligent-eyewear';
 import { useEffect, useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 const descriptions = {
   platform: 'Eyewear monitoring is available only on Android.',
@@ -13,6 +14,41 @@ const descriptions = {
   timeout: 'Still waiting for the first connection update.',
   observationFailed: 'Monitoring stopped. Try checking again.',
 };
+
+function VisualUiSupport() {
+  const [result, setResult] = useState<DeviceCapabilities | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    IntelligentEyewear.getCapabilitiesAsync().then(
+      (next) => {
+        if (active) setResult(next);
+      },
+      () => {
+        if (active) setFailed(true);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  let label = 'Checking…';
+  if (result?.status === 'available') {
+    label = result.supportsVisualUi ? 'Supported' : 'Not supported';
+  } else if (result || failed) {
+    label = 'Could not check';
+  }
+  return (
+    <View style={styles.section}>
+      <Text style={styles.title}>Visual UI on glasses</Text>
+      <Text style={styles.reading} accessibilityLiveRegion="polite">
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 export default function App() {
   const [state, setState] = useState<ConnectionState | null>(null);
@@ -78,7 +114,7 @@ export default function App() {
   }, [attempt]);
 
   return (
-    <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Eyewear connection</Text>
       <Text style={styles.status} accessibilityLiveRegion="polite">
         {error ? 'Check failed' : (state?.status ?? 'Checking…')}
@@ -110,6 +146,9 @@ export default function App() {
           </Text>
         </View>
       )}
+      {!error && state?.status === 'connected' && (
+        <VisualUiSupport key={`${state.revision}-${attempt}`} />
+      )}
       <Button
         title="Check again"
         disabled={checking}
@@ -120,12 +159,12 @@ export default function App() {
           setAttempt((value) => value + 1);
         }}
       />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: 28, gap: 16, backgroundColor: '#fff' },
+  screen: { flexGrow: 1, justifyContent: 'center', padding: 28, gap: 16, backgroundColor: '#fff' },
   section: { gap: 6, paddingVertical: 16, borderTopWidth: 1, borderColor: '#e2e8f0' },
   reading: { fontSize: 21, fontWeight: '500', color: '#0f172a' },
   title: { fontSize: 18, color: '#475569' },

@@ -41,6 +41,21 @@ class IntelligentEyewearModule : Module() {
     sendEvent(AVAILABILITY_EVENT, it)
   }
 
+  // Capabilities are constant for a given device. Share concurrent reads only.
+  private val capabilities = StateObserver(
+    scope, connectedStates(observer.updates(), ::capabilityReading), ::report
+  )
+
+  @OptIn(ExperimentalProjectedApi::class)
+  private fun capabilityReading() = flow {
+    check(Build.VERSION.SDK_INT >= 36)
+    val context = checkNotNull(appContext.reactContext).applicationContext
+    val reading = ProjectedDeviceController.create(context).use { controller ->
+      CapabilityReading(controller.capabilities)
+    }
+    emit(reading)
+  }
+
   @OptIn(ExperimentalProjectedApi::class)
   private fun availabilityReadings() = observeAvailability { subscription ->
     check(Build.VERSION.SDK_INT >= 36)
@@ -112,6 +127,12 @@ class IntelligentEyewearModule : Module() {
     OnStopObserving(BATTERY_EVENT) {
       battery.setListening(false)
     }
+    AsyncFunction("getCapabilitiesAsync") { promise: Promise ->
+      capabilities.read { result ->
+        if (result != null) promise.resolve(result)
+        else promise.reject("ERR_MODULE_DESTROYED", "The module was destroyed.", null)
+      }
+    }
     AsyncFunction("getAvailabilityAsync") { promise: Promise ->
       availability.read { result ->
         if (result != null) promise.resolve(result)
@@ -125,6 +146,7 @@ class IntelligentEyewearModule : Module() {
       availability.setListening(false)
     }
     OnDestroy {
+      capabilities.close()
       availability.close()
       battery.close()
       observer.close()

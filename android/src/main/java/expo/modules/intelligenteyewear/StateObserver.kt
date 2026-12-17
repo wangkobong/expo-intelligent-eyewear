@@ -33,7 +33,7 @@ internal class StateObserver(
   private val scope: CoroutineScope,
   private val source: Flow<DeviceState>,
   private val report: (String, Throwable) -> Unit,
-  private val emit: (Map<String, Any>) -> Unit
+  private val emit: (Map<String, Any>) -> Unit = {}
 ) {
   private val pending = mutableListOf<(Map<String, Any>?) -> Unit>()
   private var listening = false
@@ -162,6 +162,7 @@ internal class StateObserver(
       put("status", state.status)
       put("revision", ++revision)
       state.reason?.let { put("reason", it) }
+      if (state is CapabilityReading) put("supportsVisualUi", state.supportsVisualUi)
       if (state is BatteryReading) {
         put("batteryLevel", state.batteryLevel)
         put("isCharging", state.isCharging)

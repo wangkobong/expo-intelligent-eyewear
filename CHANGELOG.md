@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check visual UI support with `getCapabilitiesAsync()` on Android.
 - Read device availability with `getAvailabilityAsync()` and subscribe to `onAvailabilityChanged` on Android. The example shows device availability separately from connection and battery.
 - Read the glasses' battery percentage and charging status with `getBatteryStateAsync()` and subscribe to `onBatteryStateChanged`.
 - Show live battery readings in the Android example. Verified simulated battery and charging changes on the Audio Glasses emulator. Physical eyewear testing is pending.

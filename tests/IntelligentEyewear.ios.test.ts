@@ -35,3 +35,11 @@ test('device availability reads on iOS report unsupported without loading Androi
   expect(listener).not.toHaveBeenCalled();
   subscription.remove();
 });
+
+test('iOS reports unsupported without claiming the glasses lack a display', async () => {
+  await expect(IntelligentEyewear.getCapabilitiesAsync()).resolves.toEqual({
+    status: 'unsupported',
+    reason: 'platform',
+    revision: 0,
+  });
+});
