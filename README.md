@@ -47,7 +47,7 @@ export function EyewearStatus() {
 ```
 
 - `getConnectionStateAsync(): Promise<ConnectionState>` reads the latest observed result or waits for the first one. Concurrent requests share a single observation. A pending request can reject with `ERR_MODULE_DESTROYED` during teardown.
-- `onConnectionStateChanged` delivers the first result of a new observation and subsequent changes. Additional listeners should also request the current state. Subscribe before reading to avoid missing an update.
+- `onConnectionStateChanged` delivers the first result of a new observation and subsequent changes. If battery monitoring already has a connection result, the first connection listener receives it immediately. Additional listeners should also request the current state. Subscribe before reading to avoid missing an update.
 - `revision` orders results within one module instance. Keep the newest result when an event and a read arrive out of order. Do not persist this number across app starts.
 
 | Status | Reason | Meaning |
@@ -60,6 +60,17 @@ export function EyewearStatus() {
 | `unknown` | `observationFailed` | Monitoring stopped. Call the getter again to retry. |
 
 The library has no iOS hardware implementation or web support.
+
+## Monitor the glasses battery (unreleased)
+
+This API requires a native rebuild from source. The npm release `0.0.1` only supports connection monitoring.
+
+- `getBatteryStateAsync(): Promise<BatteryState>` reads the latest battery state or waits for the first reading. The initial five-second timeout includes the time spent checking the connection.
+- Subscribe to `onBatteryStateChanged` before reading. Both APIs return the same state shape. Compare battery revisions only with other battery revisions.
+- When `status === 'available'`, `batteryLevel` is an integer percentage from 0 to 100 and `isCharging` is a boolean. A level of 0 is valid.
+- Clear the last reading on `disconnected`, `unsupported`, or `unknown`. The reasons match the connection table above. After a timeout, keep the subscription active to receive a late reading.
+
+Battery subscribers share the connection monitor. Disconnecting releases the battery controller. Reconnecting starts a new observation automatically. Remove the subscription when the screen unmounts, as shown in [the example](example/App.tsx).
 
 ## Verification
 

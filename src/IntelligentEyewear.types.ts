@@ -6,6 +6,12 @@ export type ConnectionState = { revision: number } & (
   | { status: 'unknown'; reason: 'timeout' | 'observationFailed' }
 );
 
+/** Battery level is an integer percentage (0–100). Revisions are local to this stream. */
+export type BatteryState =
+  | { status: 'available'; batteryLevel: number; isCharging: boolean; revision: number }
+  | Exclude<ConnectionState, { status: 'connected' }>;
+
 export type IntelligentEyewearModuleEvents = {
+  onBatteryStateChanged: (state: BatteryState) => void;
   onConnectionStateChanged: (state: ConnectionState) => void;
 };

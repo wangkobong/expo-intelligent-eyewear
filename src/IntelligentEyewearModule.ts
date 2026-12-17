@@ -1,8 +1,13 @@
 import { NativeModule, requireNativeModule } from 'expo';
 
-import type { ConnectionState, IntelligentEyewearModuleEvents } from './IntelligentEyewear.types';
+import type {
+  BatteryState,
+  ConnectionState,
+  IntelligentEyewearModuleEvents,
+} from './IntelligentEyewear.types';
 
 declare class IntelligentEyewearModule extends NativeModule<IntelligentEyewearModuleEvents> {
+  getBatteryStateAsync(): Promise<BatteryState>;
   getConnectionStateAsync(): Promise<ConnectionState>;
 }
 

@@ -2,7 +2,9 @@ package expo.modules.intelligenteyewear
 
 import android.os.Build
 import android.util.Log
+import androidx.xr.projected.BatteryState
 import androidx.xr.projected.ProjectedContext
+import androidx.xr.projected.ProjectedDeviceController
 import androidx.xr.projected.experimental.ExperimentalProjectedApi
 import androidx.xr.runtime.XrDevice
 import expo.modules.kotlin.Promise
@@ -11,18 +13,45 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flow
 
 private const val CONNECTION_EVENT = "onConnectionStateChanged"
+private const val BATTERY_EVENT = "onBatteryStateChanged"
 
 class IntelligentEyewearModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-  private val observer = ConnectionObserver(scope, connectionStates(), { message, error ->
+  private fun report(message: String, error: Throwable) {
     Log.w("IntelligentEyewear", message, error)
-  }) {
+  }
+
+  private val observer = StateObserver(scope, connectionStates(), ::report) {
     sendEvent(CONNECTION_EVENT, it)
+  }
+
+  private val battery = StateObserver(scope, batteryStates(observer.updates(), ::batteryReadings), ::report) {
+    sendEvent(BATTERY_EVENT, it)
+  }
+
+  @OptIn(ExperimentalProjectedApi::class)
+  private fun batteryReadings() = callbackFlow {
+    check(Build.VERSION.SDK_INT >= 36)
+    val context = checkNotNull(appContext.reactContext).applicationContext
+    val controller = ProjectedDeviceController.create(context)
+    val listener: (BatteryState) -> Unit = { state ->
+      if (state.batteryLevel in 0..100) {
+        trySend(BatteryReading(state.batteryLevel, state.isCharging))
+      }
+    }
+    try {
+      controller.addBatteryStateChangedListener(currentCoroutineContext(), listener)
+      awaitClose()
+    } finally {
+      controller.close()
+    }
   }
 
   @OptIn(ExperimentalProjectedApi::class)
@@ -43,7 +72,7 @@ class IntelligentEyewearModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("IntelligentEyewear")
-    Events(CONNECTION_EVENT)
+    Events(CONNECTION_EVENT, BATTERY_EVENT)
 
     AsyncFunction("getConnectionStateAsync") { promise: Promise ->
       observer.read { result ->
@@ -58,7 +87,20 @@ class IntelligentEyewearModule : Module() {
     OnStopObserving(CONNECTION_EVENT) {
       observer.setListening(false)
     }
+    AsyncFunction("getBatteryStateAsync") { promise: Promise ->
+      battery.read { result ->
+        if (result != null) promise.resolve(result)
+        else promise.reject("ERR_MODULE_DESTROYED", "The module was destroyed.", null)
+      }
+    }
+    OnStartObserving(BATTERY_EVENT) {
+      battery.setListening(true)
+    }
+    OnStopObserving(BATTERY_EVENT) {
+      battery.setListening(false)
+    }
     OnDestroy {
+      battery.close()
       observer.close()
       scope.cancel()
     }

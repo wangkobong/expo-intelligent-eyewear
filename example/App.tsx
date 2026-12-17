@@ -1,4 +1,7 @@
-import IntelligentEyewear, { type ConnectionState } from 'expo-intelligent-eyewear';
+import IntelligentEyewear, {
+  type BatteryState,
+  type ConnectionState,
+} from 'expo-intelligent-eyewear';
 import { useEffect, useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +15,7 @@ const descriptions = {
 
 export default function App() {
   const [state, setState] = useState<ConnectionState | null>(null);
+  const [battery, setBattery] = useState<BatteryState | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -26,6 +30,20 @@ export default function App() {
 
     // Subscribe before reading so a change during the request cannot be missed.
     const subscription = IntelligentEyewear.addListener('onConnectionStateChanged', apply);
+    const applyBattery = (next: BatteryState) => {
+      if (!active) return;
+      setBattery((prev) => (!prev || next.revision > prev.revision ? next : prev));
+    };
+    const batterySubscription = IntelligentEyewear.addListener(
+      'onBatteryStateChanged',
+      applyBattery
+    );
+    IntelligentEyewear.getBatteryStateAsync().then(applyBattery, () => {
+      if (active)
+        setBattery(
+          (prev) => prev ?? { status: 'unknown', reason: 'observationFailed', revision: 0 }
+        );
+    });
     IntelligentEyewear.getConnectionStateAsync()
       .then(apply)
       .catch(() => {
@@ -37,6 +55,7 @@ export default function App() {
 
     return () => {
       active = false;
+      batterySubscription.remove();
       subscription.remove();
     };
   }, [attempt]);
@@ -45,14 +64,27 @@ export default function App() {
     <View style={styles.screen}>
       <Text style={styles.title}>Eyewear connection</Text>
       <Text style={styles.status} accessibilityLiveRegion="polite">
-        {error ? 'Check failed' : state?.status ?? 'Checking…'}
+        {error ? 'Check failed' : (state?.status ?? 'Checking…')}
       </Text>
       {!error && state && 'reason' in state && <Text>{descriptions[state.reason]}</Text>}
+      {!error && state?.status === 'connected' && (
+        <View style={styles.battery}>
+          <Text style={styles.title}>Glasses battery</Text>
+          <Text style={styles.reading} accessibilityLiveRegion="polite">
+            {battery?.status === 'available'
+              ? `${battery.batteryLevel}% · ${battery.isCharging ? 'Charging' : 'Not charging'}`
+              : battery?.status === 'unknown' || battery?.status === 'unsupported'
+                ? 'Battery unavailable'
+                : 'Waiting for battery…'}
+          </Text>
+        </View>
+      )}
       <Button
         title="Check again"
         disabled={checking}
         onPress={() => {
           setChecking(true);
+          setBattery(null);
           setAttempt((value) => value + 1);
         }}
       />
@@ -62,6 +94,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', padding: 28, gap: 16, backgroundColor: '#fff' },
+  battery: { gap: 6, paddingVertical: 16, borderTopWidth: 1, borderColor: '#e2e8f0' },
+  reading: { fontSize: 21, fontWeight: '500', color: '#0f172a' },
   title: { fontSize: 18, color: '#475569' },
   status: { fontSize: 32, fontWeight: '600', color: '#0f172a' },
 });

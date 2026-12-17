@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Read the glasses' battery percentage and charging status with `getBatteryStateAsync()` and subscribe to `onBatteryStateChanged`.
+- Show live battery readings in the Android example. Verified simulated battery and charging changes on the Audio Glasses emulator. Physical eyewear testing is pending.
+
 ## 0.0.1
 
 Initial experimental release for Android.

@@ -20,7 +20,7 @@ class ConnectionObserverTest {
 
   @Test fun sharesReadsAndReleasesAfterLastRead() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
-    val observer = ConnectionObserver(this, source, report) { error("No listener") }
+    val observer = StateObserver(this, source, report) { error("No listener") }
     val replies = mutableListOf<Map<String, Any>?>()
     repeat(2) { observer.read { replies.add(it) } }
     runCurrent()
@@ -35,7 +35,7 @@ class ConnectionObserverTest {
   @Test fun filtersDuplicatesAndKeepsRevisionAcrossSubscriptions() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
     val events = mutableListOf<Map<String, Any>>()
-    val observer = ConnectionObserver(this, source, report) { events.add(it) }
+    val observer = StateObserver(this, source, report) { events.add(it) }
     observer.setListening(true)
     runCurrent()
     listOf(disconnected, disconnected, connected, disconnected, connected).forEach { source.emit(it) }
@@ -53,7 +53,7 @@ class ConnectionObserverTest {
   @Test fun timeoutDoesNotStopAnActiveListener() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
     val events = mutableListOf<Map<String, Any>>()
-    val observer = ConnectionObserver(this, source, report) { events.add(it) }
+    val observer = StateObserver(this, source, report) { events.add(it) }
     observer.setListening(true)
     observer.read { assertEquals("timeout", it?.get("reason")) }
     advanceTimeBy(5001)
@@ -64,7 +64,7 @@ class ConnectionObserverTest {
 
   @Test fun failureCanBeRetried() = runTest {
     var attempts = 0
-    val observer = ConnectionObserver(this, flow {
+    val observer = StateObserver(this, flow {
       if (++attempts == 1) error("Service failed")
       emit(connected)
     }, report) {}
@@ -79,7 +79,7 @@ class ConnectionObserverTest {
 
   @Test fun unsupportedDoesNotTurnIntoObservationFailure() = runTest {
     val events = mutableListOf<Map<String, Any>>()
-    val observer = ConnectionObserver(this, flowOf(ConnectionState.OS_VERSION), report) {
+    val observer = StateObserver(this, flowOf(ConnectionState.OS_VERSION), report) {
       events.add(it)
     }
     observer.setListening(true)
@@ -90,7 +90,7 @@ class ConnectionObserverTest {
 
   @Test fun closingCompletesPendingReadsAndReleasesCollection() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
-    val observer = ConnectionObserver(this, source, report) {}
+    val observer = StateObserver(this, source, report) {}
     val replies = mutableListOf<Map<String, Any>?>()
     observer.read { replies.add(it) }
     runCurrent()
@@ -103,7 +103,7 @@ class ConnectionObserverTest {
   @Test fun eventFailureDoesNotBlockReadsOrFutureEvents() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
     val events = mutableListOf<String>()
-    val observer = ConnectionObserver(this, source, report) {
+    val observer = StateObserver(this, source, report) {
       if (it["status"] == "connected") error("Bridge failure")
       events.add(it["status"] as String)
     }
@@ -121,7 +121,7 @@ class ConnectionObserverTest {
 
   @Test fun oneFailedReplyDoesNotBlockOtherReads() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
-    val observer = ConnectionObserver(this, source, report) {}
+    val observer = StateObserver(this, source, report) {}
     val replies = mutableListOf<Map<String, Any>?>()
     observer.read { error("Reply failed") }
     observer.read { replies.add(it) }
@@ -135,7 +135,7 @@ class ConnectionObserverTest {
 
   @Test fun closingBeforeStartRejectsReadsAndPreventsRestart() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
-    val observer = ConnectionObserver(this, source, report) { error("Unexpected event") }
+    val observer = StateObserver(this, source, report) { error("Unexpected event") }
     val replies = mutableListOf<Map<String, Any>?>()
     observer.read { replies.add(it) }
     observer.close()
@@ -149,7 +149,7 @@ class ConnectionObserverTest {
 
   @Test fun timeoutWithoutListenersReleasesAndCanRestart() = runTest {
     val source = MutableSharedFlow<ConnectionState>()
-    val observer = ConnectionObserver(this, source, report) {}
+    val observer = StateObserver(this, source, report) {}
     val replies = mutableListOf<Map<String, Any>?>()
     observer.read { replies.add(it) }
     advanceTimeBy(5001)
