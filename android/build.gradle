@@ -18,5 +18,9 @@ android {
 }
 
 dependencies {
+  implementation 'androidx.xr.runtime:runtime:1.1.0-alpha04'
   implementation 'androidx.xr.projected:projected:1.0.0-alpha15'
+
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
 }

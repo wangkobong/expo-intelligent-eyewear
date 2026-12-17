@@ -1,48 +1,67 @@
-import IntelligentEyewear from 'expo-intelligent-eyewear';
-import { useEvent } from 'expo';
-import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import IntelligentEyewear, { type ConnectionState } from 'expo-intelligent-eyewear';
+import { useEffect, useState } from 'react';
+import { Button, StyleSheet, Text, View } from 'react-native';
+
+const descriptions = {
+  platform: 'Eyewear monitoring is available only on Android.',
+  osVersion: 'Connection monitoring requires Android API 36 or later.',
+  serviceUnavailable: 'The Android XR Projected service is unavailable on this phone.',
+  timeout: 'Still waiting for the first connection update.',
+  observationFailed: 'Monitoring stopped. Try checking again.',
+};
 
 export default function App() {
-  const onChangePayload = useEvent(IntelligentEyewear, 'onChange');
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.container}>
-        <Text style={styles.header}>Module API Example</Text>
-        <Group name="Constants">
-          <Text>{IntelligentEyewear.PI}</Text>
-        </Group>
-        <Group name="Functions">
-          <Text>{IntelligentEyewear.hello()}</Text>
-        </Group>
-        <Group name="Async functions">
-          <Button
-            title="Set value"
-            onPress={async () => {
-              await IntelligentEyewear.setValueAsync('Hello from JS!');
-            }}
-          />
-        </Group>
-        <Group name="Events">
-          <Text>{onChangePayload?.value}</Text>
-        </Group>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
+  const [state, setState] = useState<ConnectionState | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-function Group(props: { name: string; children: React.ReactNode }) {
+  useEffect(() => {
+    let active = true;
+    const apply = (next: ConnectionState) => {
+      if (!active) return;
+      setError(false);
+      setState((prev) => (!prev || next.revision > prev.revision ? next : prev));
+    };
+
+    // Subscribe before reading so a change during the request cannot be missed.
+    const subscription = IntelligentEyewear.addListener('onConnectionStateChanged', apply);
+    IntelligentEyewear.getConnectionStateAsync()
+      .then(apply)
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [attempt]);
+
   return (
-    <View style={styles.group}>
-      <Text style={styles.groupHeader}>{props.name}</Text>
-      {props.children}
+    <View style={styles.screen}>
+      <Text style={styles.title}>Eyewear connection</Text>
+      <Text style={styles.status} accessibilityLiveRegion="polite">
+        {error ? 'Check failed' : state?.status ?? 'Checking…'}
+      </Text>
+      {!error && state && 'reason' in state && <Text>{descriptions[state.reason]}</Text>}
+      <Button
+        title="Check again"
+        disabled={checking}
+        onPress={() => {
+          setChecking(true);
+          setAttempt((value) => value + 1);
+        }}
+      />
     </View>
   );
 }
 
-const styles = {
-  header: { fontSize: 30, margin: 20 },
-  groupHeader: { fontSize: 20, marginBottom: 20 },
-  group: { margin: 20, backgroundColor: '#fff', borderRadius: 10, padding: 20 },
-  container: { flex: 1, backgroundColor: '#eee' },
-  view: { flex: 1, height: 200 },
-};
+const styles = StyleSheet.create({
+  screen: { flex: 1, justifyContent: 'center', padding: 28, gap: 16, backgroundColor: '#fff' },
+  title: { fontSize: 18, color: '#475569' },
+  status: { fontSize: 32, fontWeight: '600', color: '#0f172a' },
+});
