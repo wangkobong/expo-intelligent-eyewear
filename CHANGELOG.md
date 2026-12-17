@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.2
 
 - Check visual UI support with `getCapabilitiesAsync()` on Android.
 - Read device availability with `getAvailabilityAsync()` and subscribe to `onAvailabilityChanged` on Android. The example shows device availability separately from connection and battery.

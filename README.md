@@ -2,7 +2,7 @@
 
 An Android-first Expo module for React Native apps that use Google Intelligent Eyewear.
 
-**Experimental · Android only.** Read the connection state of Projected eyewear and subscribe to changes. Pair the glasses separately. The module does not start pairing, identify the wearer, or access the camera or microphone.
+**Experimental · Android only.** Monitor connection, battery, and device availability, and check whether the glasses support a visual interface. Pair the glasses separately. The module does not start pairing, identify the wearer, or access the camera or microphone.
 
 ## Install
 
@@ -61,9 +61,9 @@ export function EyewearStatus() {
 
 The library has no iOS hardware implementation or web support.
 
-## Monitor the glasses battery (unreleased)
+## Monitor the glasses battery
 
-This API requires a native rebuild from source. The npm release `0.0.1` only supports connection monitoring.
+If you are upgrading from `0.0.1`, rebuild your Android app to include the new native APIs.
 
 - `getBatteryStateAsync(): Promise<BatteryState>` reads the latest battery state or waits for the first reading. The initial five-second timeout includes the time spent checking the connection.
 - Subscribe to `onBatteryStateChanged` before reading. Both APIs return the same state shape. Compare battery revisions only with other battery revisions.
@@ -72,9 +72,9 @@ This API requires a native rebuild from source. The npm release `0.0.1` only sup
 
 Battery subscribers share the connection monitor. Disconnecting releases the battery controller. Reconnecting starts a new observation automatically. Remove the subscription when the screen unmounts, as shown in [the example](example/App.tsx).
 
-## Monitor device availability (unreleased)
+## Monitor device availability
 
-Rebuild the Android example from source to try this API. Subscribe to `onAvailabilityChanged` before calling `getAvailabilityAsync(): Promise<DeviceAvailability>`. Keep the highest availability revision and remove the subscription on unmount, as shown in [the example](example/App.tsx).
+Subscribe to `onAvailabilityChanged` before calling `getAvailabilityAsync(): Promise<DeviceAvailability>`. Keep the highest availability revision and remove the subscription on unmount, as shown in [the example](example/App.tsx).
 
 | Status | Meaning |
 | --- | --- |
@@ -87,9 +87,9 @@ The Android implementation observes the [XR device lifecycle](https://developer.
 
 If lifecycle setup fails, the module reports `unknown` with reason `observationFailed`. Call `getAvailabilityAsync()` again to retry without reconnecting. Remove the subscription when finished. The module releases its lifecycle observer once no listeners or pending reads remain.
 
-## Check device capabilities (unreleased)
+## Check device capabilities
 
-Rebuild from source to use `getCapabilitiesAsync(): Promise<DeviceCapabilities>`. Call it after connecting and repeat the check on reconnect. Concurrent calls share one lookup.
+Call `getCapabilitiesAsync(): Promise<DeviceCapabilities>` after connecting and repeat the check on reconnect. Concurrent calls share one lookup.
 
 ```ts
 const result = await IntelligentEyewear.getCapabilitiesAsync();
@@ -104,7 +104,7 @@ For `disconnected`, `unsupported`, or `unknown`, the field is absent. Use the co
 
 ## Verification
 
-The example uses Expo SDK 58 and React Native 0.88.1. A Pixel 9 Pro API 35 emulator reported `unsupported`. On a Pixel 9 Pro XR host (Canary 20261007) paired with an Audio Glasses API 36 emulator, the screen updated automatically on disconnect and reconnect. Physical eyewear testing is pending.
+The example uses Expo SDK 58 and React Native 0.88.1. A Pixel 9 Pro API 35 emulator reported `unsupported`. On a Pixel 9 Pro XR host (Canary 20261007) paired with an Audio Glasses API 36 emulator, the screen updated automatically on disconnect and reconnect. The Audio Glasses emulator reported no visual UI support. The example also showed battery changes and active device availability. Physical eyewear testing is pending.
 
 ## Run the Android example
 

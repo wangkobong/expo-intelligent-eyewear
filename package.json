@@ -1,6 +1,6 @@
 {
   "name": "expo-intelligent-eyewear",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "An Expo module for accessing intelligent eyewear hardware in React Native applications.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
