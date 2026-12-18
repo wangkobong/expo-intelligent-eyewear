@@ -17,6 +17,7 @@
     "build": "node internal/module_scripts/build.js",
     "clean": "node internal/module_scripts/clean.js",
     "lint": "eslint src/",
+    "pretest": "tsc -p tests",
     "test": "node internal/module_scripts/test.js",
     "prepack": "node internal/module_scripts/prepare.js",
     "open:android": "node internal/module_scripts/open-android.js"

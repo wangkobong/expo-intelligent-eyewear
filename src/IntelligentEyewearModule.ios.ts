@@ -5,10 +5,14 @@ import type {
   ConnectionState,
   DeviceAvailability,
   DeviceCapabilities,
+  IntelligentEyewearAPI,
   IntelligentEyewearModuleEvents,
 } from './IntelligentEyewear.types';
 
-class UnsupportedEyewearModule extends EventEmitter<IntelligentEyewearModuleEvents> {
+class UnsupportedEyewearModule
+  extends EventEmitter<IntelligentEyewearModuleEvents>
+  implements IntelligentEyewearAPI
+{
   async getCapabilitiesAsync(): Promise<DeviceCapabilities> {
     return { status: 'unsupported', reason: 'platform', revision: 0 };
   }
